@@ -1,66 +1,78 @@
-## Foundry
+# Demo Gold Token (dGOLD)
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+An asset-backed ERC-20 token with an on-chain reserve check, built with Solidity, Foundry, OpenZeppelin and React.
 
-Foundry consists of:
+> **Demo only.** It runs on the Sepolia test network. There is no real gold, and the token is not for sale.
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+**Contract:** [`0x34AfBD26FF98f89B1099De7887270b6A24a167cC`](https://sepolia.etherscan.io/address/0x34AfBD26FF98f89B1099De7887270b6A24a167cC) (verified on Etherscan)
 
-## Documentation
+## How it works
 
-https://book.getfoundry.sh/
+One token represents one pretend gram of gold. The contract enforces one main rule: **tokens in circulation can never exceed the gold recorded in the vault.**
 
-## Usage
+| Function | Who can call it | What it does |
+|---|---|---|
+| `addGold` | Owner | Records gold arriving in the vault |
+| `removeGold` | Owner | Takes out gold, but never gold that backs a token |
+| `mint` | Owner | Creates tokens, up to the gold still available |
+| `transfer` | Approved holders | Moves tokens between approved wallets |
+| `redeem` | Any holder | Burns the caller's tokens and removes that gold from the vault |
+| `setAllowed` | Owner | Approves a wallet or removes its approval |
+| `pause` / `unpause` | Owner | Stops or restarts minting, transfers and redeeming |
 
-### Build
+## Design decisions
 
-```shell
-$ forge build
+- **One place for the transfer rules.** The allowlist and pause checks live in `_update`, which OpenZeppelin calls for every mint, transfer and burn, so no route skips them.
+- **Removed customers can still redeem.** A wallet that loses its approval cannot send or receive tokens, but it can still redeem them, unless the token is paused.
+- **Custom errors.** Reverts say what went wrong, such as `NotEnoughGold(available, requested)`, and the frontend turns them into plain messages.
+
+## Limitations
+
+- The contract trusts the owner's figure for the vault. It cannot see a real vault. A production system would need independent audits or a reserve oracle.
+- One owner wallet controls everything. A production system would use a multisig and separate roles.
+- The code has not been audited.
+
+## Project layout
+
+```
+src/GoldToken.sol                Token contract
+test/GoldToken.t.sol             18 Foundry tests
+script/DeployGoldToken.s.sol     Deploy script
+frontend/                        React app (Vite, ethers v6)
 ```
 
-### Test
+## Run the tests
 
-```shell
-$ forge test
+```bash
+git clone --recurse-submodules <this-repo-url>
+cd gold-token-demo
+forge test -vv
 ```
 
-### Format
+## Run the frontend
 
-```shell
-$ forge fmt
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-### Gas Snapshots
+The reserves page works without a wallet. Sending and redeeming need MetaMask on Sepolia.
 
-```shell
-$ forge snapshot
+## Deploy
+
+Create a `.env` file with `SEPOLIA_RPC_URL`, and import a test wallet with `cast wallet import sepolia-deployer --interactive`. Then:
+
+```bash
+source .env
+forge script script/DeployGoldToken.s.sol --rpc-url "$SEPOLIA_RPC_URL" --account sepolia-deployer --broadcast --slow --skip-simulation
 ```
 
-### Anvil
+### Why those two flags
 
-```shell
-$ anvil
-```
+The first deployment failed, and each flag fixes one cause:
 
-### Deploy
+- **`--skip-simulation`**: Sepolia's Glamsterdam upgrade raised the cost of storing contract code. Forge's local estimate used the older prices, so the deployment ran out of gas. This flag takes the gas limits from the Sepolia node instead.
+- **`--slow`**: the deployer wallet has an EIP-7702 delegation, and nodes accept only one pending transaction at a time from such wallets. This flag waits for each transaction before sending the next.
 
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
-```
+The failure was easy to miss. A follow-up call to the empty address still returned `status 1 (success)`, and the missing event logs were the clue that no contract was there.
