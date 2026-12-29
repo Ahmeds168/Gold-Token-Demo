@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatUnits } from "ethers";
 import { readReserves, TOKEN_ADDRESS } from "./contract.js";
+import Wallet from "./Wallet.jsx";
 
 export default function App() {
   const [data, setData] = useState(null);
@@ -19,7 +20,7 @@ export default function App() {
       setLoading(false);
     }
   }, []);
-``
+
   useEffect(() => {
     load();
   }, [load]);
@@ -51,12 +52,10 @@ export default function App() {
               <dt>Tokens in circulation</dt>
               <dd>{formatUnits(data.supply, 18)} dGOLD</dd>
             </div>
-            {/* TODO: add a third row, "Gold still available" */
             <div>
-  <dt>Gold still available</dt>
-  <dd>{formatUnits(data.vault - data.supply, 18)} g</dd>
-</div>
-            }
+              <dt>Gold still available</dt>
+              <dd>{formatUnits(data.vault - data.supply, 18)} g</dd>
+            </div>
           </dl>
           <p className="small">Read at block {data.block}</p>
         </>
@@ -68,6 +67,8 @@ export default function App() {
           View the verified contract on Etherscan
         </a>
       </p>
+
+      <Wallet onChange={load} />
     </main>
   );
 }
