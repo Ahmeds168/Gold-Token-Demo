@@ -161,4 +161,20 @@ contract GoldTokenTest is Test {
         vm.prank(customer);
         token.redeem(1 ether);
     }
+
+    function test_PauseBlocksTransferUntilUnpaused() public {
+        address friend = makeAddr("friend");
+        token.setAllowed(friend, true);
+        token.mint(customer, 5 ether);
+
+        token.pause();
+        vm.expectRevert(Pausable.EnforcedPause.selector);
+        vm.prank(customer);
+        token.transfer(friend, 2 ether);
+
+        token.unpause();
+        vm.prank(customer);
+        token.transfer(friend, 2 ether);
+        assertEq(token.balanceOf(friend), 2 ether);
+    }
 }

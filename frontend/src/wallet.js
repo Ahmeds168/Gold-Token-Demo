@@ -33,13 +33,18 @@ export async function sendTokens(signer, to, amount) {
 
 /** Burns the user's own tokens. */
 export async function redeemTokens(signer, amount) {
-  // TODO: write this one, using the same three steps as sendTokens.
-    // 1. Practice run: call redeem.staticCall on readToken
+  const from = await signer.getAddress();
 
-  // 2. Real transaction: make a Contract with the signer, then call redeem
+  // 1. Practice run, as the user, so the contract checks their balance.
+  await readToken.redeem.staticCall(amount, { from });
 
-  // 3. Wait for the block, then return the hash
-  throw new Error("redeemTokens is not written yet.");
+  // 2. The real transaction.
+  const token = new Contract(TOKEN_ADDRESS, ABI, signer);
+  const tx = await token.redeem(amount);
+
+  // 3. Wait until it is in a block.
+  await tx.wait();
+  return tx.hash;
 }
 
 /** Turns an ethers or MetaMask error into a sentence for the user. */

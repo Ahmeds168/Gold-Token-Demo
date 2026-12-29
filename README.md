@@ -44,8 +44,8 @@ frontend/                        React app (Vite, ethers v6)
 ## Run the tests
 
 ```bash
-git clone --recurse-submodules <this-repo-url>
-cd gold-token-demo
+git clone --recurse-submodules https://github.com/Ahmeds168/Gold-Token-Demo.git
+cd Gold-Token-Demo
 forge test -vv
 ```
 
